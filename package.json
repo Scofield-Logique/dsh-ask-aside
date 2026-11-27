@@ -1,0 +1,30 @@
+{
+  "name": "dsh-ask-aside",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Understand a selected phrase in context without adding turns to your main DeepSeek Harness conversation.",
+  "repository": { "type": "git", "url": "https://github.com/Scofield-Logique/dsh-ask-aside.git" },
+  "keywords": ["deepseek-harness", "dsh-plugin", "dsh-bundle"],
+  "engines": { "dsh": ">=0.2.2-rc.5 <0.3.0", "node": ">=22" },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./dist/client.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": ["index.js", "host.js", "dist/client.js", "cordis.patch.yml", "icon.svg", "locale/*.json", "README.md"],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": { "esbuild": "0.25.12" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-api-session-controller", "@deepseek-ai/dsh-client-ui-conversation", "@deepseek-ai/dsh-client-ui-chat", "@deepseek-ai/dsh-client-locale"]
+    }
+  }
+}
