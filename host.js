@@ -57,6 +57,15 @@ function admitBrowser(ctx, request) {
   const host = request.headers.get('host');
   const site = request.headers.get('sec-fetch-site');
   try {
+    if (origin === null) {
+      // DSH Desktop checks the dsh-app origin, strips both browser headers and
+      // forwards to its own loopback listener. The marker is not authentication:
+      // it distinguishes this non-simple request only AFTER signed peer admission.
+      if (site !== null || request.headers.get('x-dsh-ask-aside-client') !== 'desktop') throw new Error();
+      const listener = new URL(ctx.webServer.getOrigin());
+      if (listener.protocol !== 'http:' || listener.hostname !== '127.0.0.1' || host !== listener.host) throw new Error();
+      return peer;
+    }
     const url = new URL(origin);
     if (!host || /[\s/\\?#@,]/u.test(host) || !['http:', 'https:'].includes(url.protocol) || origin !== url.origin ||
         origin !== new URL(`${url.protocol}//${host}`).origin) throw new Error();

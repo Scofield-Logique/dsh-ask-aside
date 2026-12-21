@@ -1,12 +1,13 @@
 (() => {
   // locale/en.json
   var en_default = {
-    meta: { title: "Ask aside", description: "Select a phrase in an AI reply for a contextual explanation and private follow-ups outside the main thread. Only an explicit quote adds text to the draft." },
-    title: "Ask aside",
+    meta: { title: "Ask Aside", description: "Select text in an AI reply for an explanation and follow-ups in the right sidebar. Open Start to revisit this conversation’s asides. Only an explicit quote adds text to the main draft." },
+    title: "Ask Aside",
     askSelection: "Ask aside",
-    browseMessage: "Aside history",
-    close: "Close",
-    stopClose: "Stop and close",
+    guideHint: "Select text in a reply and choose Ask aside, or continue an aside here.",
+    sessionHistory: "Asides in this chat",
+    sessionRecords: "Asides in this conversation",
+    noSessionRecords: "No asides in this conversation yet.",
     answerReady: "Your explanation is ready.",
     draftRestored: "Your unsent question has been restored.",
     history: "Reply history",
@@ -20,7 +21,7 @@
     defaultQuestion: "What does this mean here? Explain it in plain language and give one short example that fits the context.",
     recordsTitle: "Asides on this reply",
     noRecords: "No asides on this reply yet.",
-    selectHint: "Select a phrase in the reply, then choose Ask aside below that reply or right-click the selection. The built-in Quote action is separate.",
+    selectHint: "Select text in a completed AI reply, then choose Ask aside below the reply or in the right-click menu to see an explanation here.",
     copySelection: "Copy selection",
     followup: "Ask about this passage",
     placeholder: "For example: how does this differ from the previous concept?",
@@ -50,12 +51,13 @@
 
   // locale/zh.json
   var zh_default = {
-    meta: { title: "问这段", description: "选中 AI 回复里的词句，用当前语境单独解释、继续追问。旁问不会进入主对话；只有你点引用，内容才会加入草稿。" },
-    title: "问这段",
+    meta: { title: "旁问", description: "随文而问，不扰主线。选中 AI 回复里的词句，点「问这段」即可在右侧栏查看解释、继续追问。只有主动引用才会写入主对话草稿。" },
+    title: "旁问",
     askSelection: "问这段",
-    browseMessage: "旁问记录",
-    close: "收起",
-    stopClose: "停止并收起",
+    guideHint: "随文而问，不扰主线。",
+    sessionHistory: "旁问记录",
+    sessionRecords: "旁问记录",
+    noSessionRecords: "这个会话还没有旁问。",
     answerReady: "解释已就绪。",
     draftRestored: "已恢复未发出的旁问。",
     history: "本条记录",
@@ -67,9 +69,9 @@
     reference: "对应的前文：",
     thread: "这处原文的旁问",
     defaultQuestion: "这段话在这里是什么意思？请用白话解释，举一个贴合上下文的小例子。",
-    recordsTitle: "这条回复的旁问",
+    recordsTitle: "这条回复的旁问记录",
     noRecords: "这条回复还没有旁问。",
-    selectHint: "选中回复正文里的词句，再点这条回复下方的「问这段」，或右键选区选择「问这段」。原生「引用」不是旁问。",
+    selectHint: "在已完成的 AI 回复里选中词句，点回复下方或右键菜单中的「问这段」，就能在这里查看解释。",
     copySelection: "复制所选文字",
     followup: "继续问这一处",
     placeholder: "例如：这里说的和上一个概念有什么区别？",
@@ -196,18 +198,20 @@
       question
     };
   }
-  function createController({ archive, explain, t, makeId = recordId, now = Date.now }) {
-    let view = null, currentRequest, writer;
-    const listeners = /* @__PURE__ */ new Set(), unfinished = /* @__PURE__ */ new Map();
+  function createController({ archive, explain, t, unfinished = /* @__PURE__ */ new Map(), makeId = recordId, now = Date.now }) {
+    let view = null, currentRequest, writer, returnToSession = false;
+    const listeners = /* @__PURE__ */ new Set();
+    const draftKey = (r) => JSON.stringify([r.sessionId, r.id]);
     function stash() {
       if (!view?.thread) return;
       const draft = view.busy ? view.pending : view.draft;
+      const key = draftKey(view.thread);
       if (!draft?.trim()) {
-        unfinished.delete(view.thread.id);
+        unfinished.delete(key);
         return;
       }
-      unfinished.delete(view.thread.id);
-      unfinished.set(view.thread.id, { thread: view.thread, draft });
+      unfinished.delete(key);
+      unfinished.set(key, { thread: view.thread, draft });
       if (unfinished.size > LIMIT.keptThreads) unfinished.delete(unfinished.keys().next().value);
     }
     function publish(next) {
@@ -238,25 +242,32 @@
         unavailable: archive.unavailable
       };
     }
-    function forMessage(sid, mid) {
-      const rows = new Map(archive.list(sid).filter((r) => r.messageId === mid).map((r) => [r.id, r]));
+    function records(sid, mid) {
+      const included = (r) => r.sessionId === sid && (mid === void 0 || r.messageId === mid);
+      const rows = new Map(archive.list(sid).filter(included).map((r) => [r.id, r]));
       for (const { thread: r } of unfinished.values()) {
-        if (r.sessionId === sid && r.messageId === mid && !rows.has(r.id)) rows.set(r.id, r);
+        if (included(r) && !rows.has(r.id)) rows.set(r.id, r);
       }
       return [...rows.values()].sort((a, b) => b.updated - a.updated);
     }
-    function browse(input, draftWriter2) {
-      const a = anchorFrom(input);
-      if (!a) return;
+    function list(a, draftWriter2) {
       stash();
       stop();
       writer = draftWriter2;
-      const rows = forMessage(a.sessionId, a.messageId);
+      returnToSession = a.messageId === void 0;
+      const rows = records(a.sessionId, a.messageId);
       publish({ ...base("list", a), rows });
     }
+    function browse(input, draftWriter2) {
+      const a = anchorFrom(input);
+      if (a) list(a, draftWriter2);
+    }
+    function browseSession(sessionId, draftWriter2) {
+      if (typeof sessionId === "string" && sessionId) list({ sessionId }, draftWriter2);
+    }
     function show(thread) {
-      const draft = unfinished.get(thread.id)?.draft || "";
-      publish({ ...base("detail", thread), thread, draft, notice: draft ? t("draftRestored") : "" });
+      const draft = unfinished.get(draftKey(thread))?.draft || "";
+      publish({ ...base("detail", thread), fromSession: returnToSession, thread, draft, notice: draft ? t("draftRestored") : "" });
     }
     function open(input, draftWriter2) {
       const a = anchorFrom(input);
@@ -269,7 +280,8 @@
       stash();
       stop();
       writer = draftWriter2;
-      const saved = forMessage(a.sessionId, a.messageId).find(same);
+      returnToSession = false;
+      const saved = records(a.sessionId, a.messageId).find(same);
       if (saved) return show(saved);
       show({ ...a, id: makeId(), turns: [], updated: now() });
       void ask(t("defaultQuestion"));
@@ -289,7 +301,7 @@
         if (!validPair(pair)) throw new Error(t("noAnswer"));
         const next = { ...thread, updated: now(), turns: [...thread.turns, pair].slice(-LIMIT.keptTurns) };
         archive.put(next);
-        unfinished.delete(thread.id);
+        unfinished.delete(draftKey(thread));
         publish({ ...view, thread: next, draft: "", pending: "", busy: false, notice: t("answerReady"), unavailable: archive.unavailable });
       } catch (err) {
         if (currentRequest === req) publish({
@@ -326,10 +338,14 @@ ${pair.answer}`);
       t,
       open,
       browse,
+      browseSession,
       close,
       ask,
       cancel,
       quote,
+      sessionHistory() {
+        if (view) browseSession(view.sessionId, writer);
+      },
       getSnapshot: () => view,
       subscribe: (fn) => {
         listeners.add(fn);
@@ -355,165 +371,156 @@ ${pair.answer}`);
           publish({ ...view, busy: false, error: t("deleteError") });
           return;
         }
-        unfinished.delete(view.thread.id);
+        unfinished.delete(draftKey(view.thread));
         const previous = view;
         view = null;
-        browse(previous, writer);
+        if (returnToSession) browseSession(previous.sessionId, writer);
+        else browse(previous, writer);
       },
       dispose() {
         close();
-        unfinished.clear();
         listeners.clear();
       }
     };
   }
 
   // src/style.css
-  var style_default = ".dsha-card { position: fixed; z-index: 40; inset-inline-end: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); width: min(27rem, calc(100vw - 2rem)); max-height: min(46rem, calc(100dvh - 2rem)); box-sizing: border-box; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain; isolation: isolate; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); border: 1px solid var(--dsw-alias-border-l2); border-radius: 12px; box-shadow: 0 8px 32px var(--dsw-alias-border-l1); font: inherit; font-size: 14px; line-height: 1.5; }\n.dsha-action, .dsha-selection { border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; padding: .18rem .45rem; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: .8rem; line-height: 1.4; cursor: pointer; }\n.dsha-action:hover, .dsha-selection:hover { background: var(--dsw-alias-bg-layer-2); }\n.dsha-action:focus-visible, .dsha-selection:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.dsha-card *, .dsha-card *::before, .dsha-card *::after { box-sizing: border-box; }\n.dsha-card .dsha-head, .dsha-card .dsha-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }\n.dsha-card .dsha-head { padding: .8rem 1rem 0; }\n.dsha-card h2 { font-size: 1.08rem; margin: 0; margin-inline-end: auto; }\n.dsha-card h3 { font-size: .92rem; margin: 0 0 .4rem; overflow-wrap: anywhere; }\n.dsha-card button { font: inherit; font-size: .86em; color: inherit; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; padding: .3rem .6rem; cursor: pointer; line-height: 1.4; }\n.dsha-card button:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l2); }\n.dsha-card button:disabled { opacity: .55; cursor: not-allowed; }\n.dsha-card :focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.dsha-card .dsha-subtitle, .dsha-card .dsha-muted, .dsha-card .dsha-kicker, .dsha-card summary { color: var(--dsw-alias-label-secondary); font-size: .84em; }\n.dsha-card .dsha-subtitle { margin: .3rem 1rem .75rem; }\n.dsha-card .dsha-anchor { margin: 0 1rem; padding: .6rem .75rem; border-inline-start: 3px solid var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-layer-1); border-radius: 4px; overflow: auto; max-height: 25dvh; flex-shrink: 0; }\n.dsha-card blockquote, .dsha-card details p { margin: .2rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }\n.dsha-card summary { cursor: pointer; }\n.dsha-card .dsha-log, .dsha-card .dsha-records { position: relative; min-height: 2rem; max-height: 45dvh; overflow: auto; overscroll-behavior: contain; padding: .75rem 1rem; }\n.dsha-card article + article, .dsha-card article + .dsha-pending { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: .75rem; margin-top: .75rem; }\n.dsha-card .dsha-answer, .dsha-card .dsha-pending { white-space: pre-wrap; overflow-wrap: anywhere; }\n.dsha-card .dsha-link { color: var(--dsw-alias-brand-primary); background: transparent; border: 0; padding-inline: 0; }\n.dsha-card .dsha-form { border-top: 1px solid var(--dsw-alias-border-l1); padding: .65rem 1rem .9rem; }\n.dsha-card label { display: block; font-weight: 600; margin-bottom: .3rem; font-size: .88em; }\n.dsha-card textarea { display: block; width: 100%; resize: vertical; min-height: 2.5rem; max-height: 18dvh; font: inherit; font-size: .94em; color: inherit; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; padding: .4rem .55rem; }\n.dsha-card .dsha-footer { margin-top: .45rem; }\n.dsha-card .dsha-send { margin-inline-start: auto; border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }\n.dsha-card .dsha-danger, .dsha-card .dsha-error { color: var(--dsw-alias-state-error-primary); }\n.dsha-card .dsha-error, .dsha-card .dsha-notice, .dsha-card .dsha-warn { font-size: .9em; margin: .4rem 0; }\n.dsha-card .dsha-warn { margin-inline: 1rem; }\n.dsha-card .dsha-records { max-height: 58dvh; }\n.dsha-card .dsha-records ul { list-style: none; padding: 0; margin: 0; }\n.dsha-card .dsha-row { display: grid; gap: .2rem; width: 100%; text-align: start; padding: .5rem; margin: .4rem 0; }\n.dsha-card .dsha-row strong, .dsha-card .dsha-row span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\n.dsha-card .dsha-row span { color: var(--dsw-alias-label-secondary); }\n@media (max-width: 36rem) { .dsha-card { inset-inline: .5rem; width: auto; max-height: calc(100dvh - 1rem); bottom: max(.5rem, env(safe-area-inset-bottom)); } }\n";
+  var style_default = ".dsha-page { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }\n.dsha-page *, .dsha-page *::before, .dsha-page *::after { box-sizing: border-box; }\n.dsha-page .dsha-head, .dsha-page .dsha-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }\n.dsha-page .dsha-head { flex: none; padding: .75rem 1rem; border-bottom: 1px solid var(--dsw-alias-border-l1); }\n.dsha-page h2 { margin: 0; margin-inline-end: auto; font-size: 1rem; }\n.dsha-page h3 { margin: 0 0 .4rem; font-size: .94rem; }\n.dsha-page button { max-width: 100%; font: inherit; font-size: .88em; color: inherit; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px; padding: .32rem .6rem; cursor: pointer; }\n.dsha-page button:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }\n.dsha-page button:disabled { opacity: .55; cursor: not-allowed; }\n.dsha-page :focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.dsha-page .dsha-scroll { position: relative; flex: 1 1 auto; min-height: 4rem; padding: .85rem 1rem; overflow: auto; overscroll-behavior: contain; }\n.dsha-page .dsha-muted, .dsha-page .dsha-kicker, .dsha-page summary { color: var(--dsw-alias-label-secondary); font-size: .86em; }\n.dsha-page .dsha-muted { margin: .65rem 0; }\n.dsha-page .dsha-hint { margin: .6rem 0; }\n.dsha-page .dsha-empty { font-weight: 600; margin: .3rem 0; }\n.dsha-page .dsha-anchor { padding: .6rem .75rem; border-inline-start: 3px solid var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-layer-1); border-radius: 4px; }\n.dsha-page blockquote, .dsha-page details p { margin: .2rem 0; white-space: pre-wrap; }\n.dsha-page summary { cursor: pointer; }\n.dsha-page article, .dsha-page .dsha-pending { padding-block: .7rem; border-top: 1px solid var(--dsw-alias-border-l1); }\n.dsha-page .dsha-answer, .dsha-page .dsha-pending { white-space: pre-wrap; }\n.dsha-page .dsha-link { color: var(--dsw-alias-brand-primary); background: transparent; border: 0; padding-inline: 0; }\n.dsha-page .dsha-form { flex: none; border-top: 1px solid var(--dsw-alias-border-l1); padding: .65rem 1rem .8rem; }\n.dsha-page label { display: block; font-weight: 600; margin-bottom: .3rem; font-size: .88em; }\n.dsha-page textarea { display: block; width: 100%; resize: vertical; min-height: 2.5rem; max-height: 9rem; font: inherit; font-size: .94em; color: inherit; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px; padding: .4rem .55rem; }\n.dsha-page .dsha-footer { margin-top: .45rem; }\n.dsha-page .dsha-send { margin-inline-start: auto; border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }\n.dsha-page .dsha-danger, .dsha-page .dsha-error { color: var(--dsw-alias-state-error-primary); }\n.dsha-page .dsha-error, .dsha-page .dsha-notice:not(:empty), .dsha-page .dsha-warn { font-size: .9em; margin: .4rem 0; }\n.dsha-page .dsha-warn { margin-inline: 1rem; }\n.dsha-page .dsha-records ul { list-style: none; padding: 0; margin: 0; }\n.dsha-page .dsha-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; width: 100%; text-align: start; padding: .55rem .7rem; margin: 0 0 .4rem; }\n.dsha-page .dsha-row strong, .dsha-page .dsha-row span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\n.dsha-page .dsha-row span { color: var(--dsw-alias-label-secondary); }\n";
 
   // src/panel.js
-  function createPanel(React, createPortal, ctl) {
+  function createPanel(React, pages) {
     const h = React.createElement;
     function Button({ children, ...props }) {
       return h("button", { type: "button", ...props }, children);
     }
-    function Card({ v, t }) {
-      const root = React.useRef(null), title = React.useRef(null), log = React.useRef(null), latest = React.useRef(null);
+    function ThreadPage({ ctl, t }) {
+      const v = React.useSyncExternalStore(ctl.subscribe, ctl.getSnapshot, ctl.getSnapshot);
+      const title = React.useRef(null), scroll = React.useRef(null), latest = React.useRef(null);
       const titleId = React.useId(), inputId = React.useId();
       const [confirmDelete, setConfirmDelete] = React.useState(false);
-      const thread = v.thread, turns = thread?.turns || [];
-      React.useEffect(() => {
-        const previous = document.activeElement, node = root.current;
-        title.current?.focus({ preventScroll: true });
-        return () => {
-          if (previous?.isConnected && (node?.contains(document.activeElement) || document.activeElement === document.body)) previous.focus?.({ preventScroll: true });
-        };
-      }, []);
+      const thread = v?.thread, turns = thread?.turns || [];
       React.useEffect(() => {
         setConfirmDelete(false);
       }, [thread?.id]);
+      const last = React.useRef({});
       React.useLayoutEffect(() => {
-        if (log.current && latest.current) log.current.scrollTop = Math.max(0, latest.current.offsetTop - 8);
-      }, [thread?.id, thread?.updated, turns.length, v.busy]);
+        const previous = last.current;
+        const answered = previous.id === thread?.id && previous.busy && !v?.busy && !v?.error && !v?.draft;
+        if (scroll.current && (v?.busy || answered) && latest.current) {
+          scroll.current.scrollTop = Math.max(0, latest.current.offsetTop - 8);
+        } else if (scroll.current && (previous.id !== thread?.id || previous.mode !== v?.mode)) {
+          scroll.current.scrollTop = 0;
+        }
+        last.current = { id: thread?.id, mode: v?.mode, busy: v?.busy };
+      }, [v?.mode, thread?.id, thread?.updated, turns.length, v?.busy]);
+      if (!v) return null;
+      const detail = v.mode === "detail", sessionList = !detail && !v.messageId;
+      const navigate = (fn) => () => {
+        fn();
+        title.current?.focus({ preventScroll: true });
+      };
+      const backToReply = detail && !v.fromSession;
       return h(
         "section",
-        {
-          className: "dsha-card",
-          ref: root,
-          role: "dialog",
-          "aria-modal": false,
-          "aria-labelledby": titleId,
-          onKeyDown(e) {
-            if (e.key === "Escape" && !e.nativeEvent?.isComposing) {
-              e.preventDefault();
-              e.stopPropagation();
-              ctl.close();
-            }
-          }
-        },
+        { className: "dsha-page", "aria-labelledby": titleId },
         h(
           "header",
           { className: "dsha-head" },
-          h("h2", { id: titleId, ref: title, tabIndex: -1 }, t("title")),
-          v.mode === "detail" && h(Button, { onClick: ctl.history, disabled: v.busy }, t("history")),
-          h(Button, { onClick: ctl.close }, t(v.busy ? "stopClose" : "close"))
+          h("h2", { id: titleId, ref: title, tabIndex: -1 }, t(detail ? "thread" : sessionList ? "sessionRecords" : "recordsTitle")),
+          !sessionList && h(Button, { onClick: navigate(backToReply ? ctl.history : ctl.sessionHistory), disabled: v.busy }, t(backToReply ? "history" : "sessionHistory"))
         ),
-        h("p", { className: "dsha-subtitle" }, t("privacyHint")),
         v.unavailable && h("p", { className: "dsha-warn", role: "status" }, t("noStorage")),
-        v.mode === "list" ? h(
+        h(
           "div",
-          { className: "dsha-records" },
-          h("h3", null, t("recordsTitle")),
-          v.rows.length === 0 ? h("p", null, t("noRecords")) : h("ul", null, v.rows.map((r) => h("li", { key: r.id }, h(
-            Button,
-            { className: "dsha-row", onClick: () => ctl.resume(r.id) },
-            h("strong", null, r.selection),
-            h("span", null, r.paragraph || r.turns.at(-1)?.question)
-          )))),
-          h("p", { className: "dsha-muted" }, t("selectHint"))
-        ) : h(
-          React.Fragment,
-          null,
-          h(
+          { className: "dsha-scroll", ref: scroll },
+          !detail ? h(
             "div",
-            { className: "dsha-anchor" },
-            h("div", { className: "dsha-kicker" }, t("selected")),
-            h("blockquote", null, thread.selection),
+            { className: "dsha-records" },
+            v.rows.length === 0 ? h("p", { className: "dsha-empty" }, t(sessionList ? "noSessionRecords" : "noRecords")) : h("ul", null, v.rows.map((r) => h("li", { key: r.id }, h(
+              Button,
+              { className: "dsha-row", onClick: navigate(() => ctl.resume(r.id)) },
+              h("strong", { dir: "auto" }, r.selection),
+              h("span", { dir: "auto" }, r.paragraph || r.originQuestion || r.turns.at(-1)?.question)
+            )))),
+            h("p", { className: "dsha-hint" }, t("selectHint")),
+            h("p", { className: "dsha-muted" }, t("privacyHint"))
+          ) : h(
+            React.Fragment,
+            null,
             h(
-              "details",
-              { key: thread.id },
-              h("summary", null, t("context")),
-              h("p", null, thread.paragraph || thread.selection),
-              thread.originQuestion && h("p", null, h("b", null, t("originQuestion")), " ", thread.originQuestion),
-              thread.reference && h("p", null, h("b", null, t("reference")), " ", thread.reference)
-            )
-          ),
-          h(
-            "div",
-            { className: "dsha-log", ref: log, "aria-label": t("thread") },
+              "div",
+              { className: "dsha-anchor" },
+              h("div", { className: "dsha-kicker" }, t("selected")),
+              h("blockquote", { dir: "auto" }, thread.selection),
+              h(
+                "details",
+                { key: thread.id },
+                h("summary", null, t("context")),
+                h("p", null, thread.paragraph || thread.selection),
+                thread.originQuestion && h("p", null, h("b", null, t("originQuestion")), " ", thread.originQuestion),
+                thread.reference && h("p", null, h("b", null, t("reference")), " ", thread.reference)
+              )
+            ),
+            h("p", { className: "dsha-muted" }, t("privacyHint")),
             turns.map((p, i) => h(
               "article",
               { key: `${i}:${p.question.slice(0, 24)}`, ref: !v.busy && i === turns.length - 1 ? latest : void 0 },
-              h("h3", null, p.question),
+              h("h3", { dir: "auto" }, p.question),
               h("div", { className: "dsha-answer", dir: "auto" }, p.answer),
               h(Button, { className: "dsha-link", onClick: () => {
                 void ctl.quote(i);
               } }, t("quoteDraft"))
             )),
             v.busy && h("div", { className: "dsha-pending", ref: latest, role: "status" }, h("strong", null, v.pending), h("p", null, t("thinking")))
-          ),
-          h(
-            "form",
-            { className: "dsha-form", onSubmit(e) {
-              e.preventDefault();
-              e.stopPropagation();
-              if (!v.busy) void ctl.ask(v.draft);
-            } },
-            h("label", { htmlFor: inputId }, t("followup")),
-            h("textarea", {
-              id: inputId,
-              value: v.draft,
-              readOnly: v.busy,
-              maxLength: LIMIT.question,
-              rows: 2,
-              placeholder: t("placeholder"),
-              onChange: (e) => ctl.setDraft(e.target.value),
-              onKeyDown(e) {
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent?.isComposing) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (!v.busy) void ctl.ask(v.draft);
-                }
+          )
+        ),
+        detail && h(
+          "form",
+          { className: "dsha-form", onSubmit(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!v.busy) void ctl.ask(v.draft);
+          } },
+          h("label", { htmlFor: inputId }, t("followup")),
+          h("textarea", {
+            id: inputId,
+            value: v.draft,
+            readOnly: v.busy,
+            maxLength: LIMIT.question,
+            rows: 2,
+            placeholder: t("placeholder"),
+            onChange: (e) => ctl.setDraft(e.target.value),
+            onKeyDown(e) {
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent?.isComposing) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!v.busy) void ctl.ask(v.draft);
               }
-            }),
-            v.error && h("p", { className: "dsha-error", role: "alert" }, v.error),
-            h("div", { className: "dsha-notice", role: "status", "aria-live": "polite" }, v.notice),
-            h(
-              "div",
-              { className: "dsha-footer" },
-              !v.busy && (confirmDelete ? h(
-                React.Fragment,
-                null,
-                h(Button, { onClick: ctl.remove, className: "dsha-danger" }, t("confirmDelete")),
-                h(Button, { onClick: () => setConfirmDelete(false) }, t("keep"))
-              ) : h(Button, { onClick: () => setConfirmDelete(true), className: "dsha-link" }, t("delete"))),
-              v.busy ? h(Button, { className: "dsha-send", onClick: ctl.cancel }, t("stop")) : h("button", { className: "dsha-send", type: "submit", disabled: !v.draft.trim() }, t("send"))
-            )
+            }
+          }),
+          v.error && h("p", { className: "dsha-error", role: "alert" }, v.error),
+          h("div", { className: "dsha-notice", role: "status", "aria-live": "polite" }, v.notice),
+          h(
+            "div",
+            { className: "dsha-footer" },
+            !v.busy && (confirmDelete ? h(
+              React.Fragment,
+              null,
+              h(Button, { onClick: navigate(ctl.remove), className: "dsha-danger" }, t("confirmDelete")),
+              h(Button, { onClick: () => setConfirmDelete(false) }, t("keep"))
+            ) : h(Button, { onClick: () => setConfirmDelete(true), className: "dsha-link" }, t("delete"))),
+            v.busy ? h(Button, { className: "dsha-send", onClick: ctl.cancel }, t("stop")) : h("button", { className: "dsha-send", type: "submit", disabled: !v.draft.trim() }, t("send"))
           )
         )
       );
     }
-    return function AsidePanel({ sessionId, t }) {
-      const v = React.useSyncExternalStore(ctl.subscribe, ctl.getSnapshot, () => null);
-      React.useEffect(() => () => {
-        if (ctl.getSnapshot()?.sessionId === sessionId) ctl.close();
-      }, [sessionId]);
-      return h(
-        React.Fragment,
-        null,
-        h("style", null, style_default),
-        v && v.sessionId === sessionId ? createPortal(h(Card, { v, t }), document.body) : null
-      );
+    return function AsideTab({ sessionId, useTabInfo, t }) {
+      const { tab } = useTabInfo();
+      const [page, setPage] = React.useState(null);
+      React.useLayoutEffect(() => {
+        setPage(pages.visit(sessionId, tab.signal, tab.navigation));
+      }, [sessionId, tab.signal, tab.navigation]);
+      return page?.signal === tab.signal && page.sessionId === sessionId && !tab.signal.aborted ? h(React.Fragment, null, h("style", null, style_default), h(ThreadPage, { ctl: page.ctl, t })) : null;
     };
   }
 
@@ -721,6 +728,17 @@ ${next}`;
   var keepSelection = (event) => {
     if (event.button === 0) event.preventDefault();
   };
+  var actionStyle = {
+    color: "var(--dsw-alias-label-primary)",
+    background: "var(--dsw-alias-bg-layer-1)",
+    border: "1px solid var(--dsw-alias-border-l1)",
+    borderRadius: 6,
+    padding: ".18rem .45rem",
+    font: "inherit",
+    fontSize: ".8rem",
+    lineHeight: 1.4,
+    cursor: "pointer"
+  };
   function registerAsideSlots(ctx, React, controller) {
     const h = React.createElement;
     const textSlot = "conversation.chat.text-interaction", messageSlot = "conversation.chat.assistant-actions";
@@ -745,6 +763,7 @@ ${next}`;
           h("button", {
             type: "button",
             className: "dsha-selection",
+            style: actionStyle,
             title: t("actionHint"),
             onPointerDown: keepSelection,
             onClick(event) {
@@ -762,6 +781,7 @@ ${next}`;
           trigger === "contextmenu" && h("button", {
             type: "button",
             className: "dsha-selection",
+            style: actionStyle,
             onPointerDown: keepSelection,
             onClick(event) {
               const doc = event.currentTarget.ownerDocument, text = readText();
@@ -783,6 +803,7 @@ ${next}`;
       return h("button", {
         type: "button",
         className: "dsha-action",
+        style: actionStyle,
         title: t("actionHint"),
         "aria-label": t("actionHint"),
         onPointerDown(event) {
@@ -799,6 +820,96 @@ ${next}`;
     }));
   }
 
+  // src/sidebar.js
+  var ID2 = "dsh-ask-aside";
+  var TAB_SLOT = "sidebar.right.pane.tab";
+  function createSidebarPages(sidebar, options, writerFor) {
+    const pages = /* @__PURE__ */ new Map(), unfinished = /* @__PURE__ */ new Map();
+    const prefix = globalThis.crypto.getRandomValues(new Uint32Array(2)).join("-");
+    let sequence = 0, pending, disposed = false;
+    function navigate(action, anchor, write) {
+      if (disposed || sidebar.mounted.getSnapshot() !== anchor.sessionId) return;
+      const ticket = `${prefix}:${++sequence}`;
+      pending = { ticket, action, anchor, write };
+      try {
+        sidebar.openTab(ID2, { params: { ticket } });
+      } catch (error) {
+        pending = void 0;
+        throw error;
+      }
+    }
+    function visit(sessionId, signal, navigation) {
+      if (disposed || signal.aborted) return null;
+      let page = pages.get(signal);
+      if (!page) {
+        const ctl = createController({ ...options, unfinished });
+        const release = () => {
+          pages.delete(signal);
+          signal.removeEventListener("abort", release);
+          ctl.dispose();
+        };
+        page = { sessionId, signal, ctl, release, revision: -1 };
+        pages.set(signal, page);
+        signal.addEventListener("abort", release, { once: true });
+      }
+      if (page.sessionId !== sessionId) return null;
+      if (page.revision === navigation.revision) return page;
+      page.revision = navigation.revision;
+      const ticket = navigation.params?.ticket, state = page.ctl.getSnapshot();
+      if (pending && pending.ticket === ticket && pending.anchor.sessionId === sessionId) {
+        const { action, anchor, write } = pending;
+        pending = void 0;
+        page.ctl[action](anchor, write);
+      } else if (!state || !ticket && !state.busy) {
+        page.ctl.browseSession(sessionId, writerFor(sessionId));
+      }
+      return page;
+    }
+    return {
+      visit,
+      open: (anchor, write) => navigate("open", anchor, write),
+      browse: (anchor, write) => navigate("browse", anchor, write),
+      dispose() {
+        disposed = true;
+        pending = void 0;
+        for (const page of pages.values()) page.release();
+        unfinished.clear();
+      }
+    };
+  }
+  function registerSidebar(ctx, React, Body, t) {
+    function Icon({ size = 20, className, style }) {
+      return React.createElement(
+        "svg",
+        {
+          width: size,
+          height: size,
+          viewBox: "0 0 36 36",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: 2.4,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          "aria-hidden": true,
+          className,
+          style
+        },
+        React.createElement("path", { d: "M6.5 10.5h12m-12 5h8m-8 5h4 M16.5 15.5h11a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H21L16 28v-3.5a2 2 0 0 1-1.5-2v-5a2 2 0 0 1 2-2Z M19 20h6" })
+      );
+    }
+    const title = () => t("title");
+    ctx.slots.inject(TAB_SLOT, function* () {
+      yield ctx.slots.register({ name: TAB_SLOT, key: ID2, locale: ID2 }, Body);
+      yield ctx.sidebarRightTabs.register({
+        id: ID2,
+        kind: ID2,
+        title,
+        keepMounted: true,
+        guide: [{ id: "history", order: 70, title, description: () => t("guideHint"), icon: Icon }]
+      });
+    });
+  }
+
   // src/transport.js
   var statusKey = (status) => ({
     400: "invalid",
@@ -812,8 +923,10 @@ ${next}`;
     499: "cancelled",
     504: "timeout"
   })[status] || "modelError";
-  function createTransport(base, t, fetchImpl = globalThis.fetch) {
+  function createTransport(base, t, fetchImpl = (url, init) => globalThis.fetch(url, init)) {
     const url = new URL("api/ask-aside.explain", base);
+    const headers = { "Content-Type": "application/json", Accept: "application/json" };
+    if (url.protocol === "dsh-app:" && url.host === "app") headers["X-DSH-Ask-Aside-Client"] = "desktop";
     return async function explain(payload, signal) {
       let res;
       try {
@@ -824,7 +937,7 @@ ${next}`;
           redirect: "error",
           cache: "no-store",
           signal,
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          headers,
           body: JSON.stringify(payload)
         });
       } catch (err) {
@@ -844,11 +957,9 @@ ${next}`;
   }
 
   // src/client.js
-  var ID2 = "dsh-ask-aside";
   window.__ModuleLoader__.load({ id: ID2, factory(require2) {
     const React = require2("react");
-    const { createPortal } = require2("react-dom");
-    return { inject: ["slots", "locale", "sessions", "conversation", "uiConversation"], apply(ctx) {
+    return { inject: ["slots", "locale", "sessions", "conversation", "uiConversation", "sidebarRight", "sidebarRightTabs"], apply(ctx) {
       ctx.effect(() => ctx.locale.register(ID2, { en: en_default, zh: zh_default }), `${ID2}: dictionaries`);
       const t = ctx.locale.bind(ID2);
       let storage;
@@ -857,11 +968,14 @@ ${next}`;
       } catch {
       }
       const scope = new URL(".", document.baseURI).pathname;
-      const ctl = createController({ archive: createArchive(storage, scope), explain: createTransport(document.baseURI, t), t });
-      ctx.effect(() => () => ctl.dispose(), `${ID2}: cancel and release side-thread requests`);
-      registerAsideSlots(ctx, React, ctl);
-      const Panel = createPanel(React, createPortal, ctl);
-      ctx.slots.inject("conversation.input.overlay", () => ctx.slots.register({ name: "conversation.input.overlay", id: ID2, locale: ID2 }, Panel));
+      const pages = createSidebarPages(ctx.sidebarRight, {
+        archive: createArchive(storage, scope),
+        explain: createTransport(document.baseURI, t),
+        t
+      }, (sid) => draftWriter(ctx, sid));
+      ctx.effect(() => () => pages.dispose(), `${ID2}: release sidebar threads`);
+      registerSidebar(ctx, React, createPanel(React, pages), t);
+      registerAsideSlots(ctx, React, pages);
     } };
   } });
 })();

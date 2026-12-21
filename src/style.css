@@ -1,0 +1,33 @@
+.dsha-page { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.dsha-page *, .dsha-page *::before, .dsha-page *::after { box-sizing: border-box; }
+.dsha-page .dsha-head, .dsha-page .dsha-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.dsha-page .dsha-head { flex: none; padding: .75rem 1rem; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.dsha-page h2 { margin: 0; margin-inline-end: auto; font-size: 1rem; }
+.dsha-page h3 { margin: 0 0 .4rem; font-size: .94rem; }
+.dsha-page button { max-width: 100%; font: inherit; font-size: .88em; color: inherit; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px; padding: .32rem .6rem; cursor: pointer; }
+.dsha-page button:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.dsha-page button:disabled { opacity: .55; cursor: not-allowed; }
+.dsha-page :focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.dsha-page .dsha-scroll { position: relative; flex: 1 1 auto; min-height: 4rem; padding: .85rem 1rem; overflow: auto; overscroll-behavior: contain; }
+.dsha-page .dsha-muted, .dsha-page .dsha-kicker, .dsha-page summary { color: var(--dsw-alias-label-secondary); font-size: .86em; }
+.dsha-page .dsha-muted { margin: .65rem 0; }
+.dsha-page .dsha-hint { margin: .6rem 0; }
+.dsha-page .dsha-empty { font-weight: 600; margin: .3rem 0; }
+.dsha-page .dsha-anchor { padding: .6rem .75rem; border-inline-start: 3px solid var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-layer-1); border-radius: 4px; }
+.dsha-page blockquote, .dsha-page details p { margin: .2rem 0; white-space: pre-wrap; }
+.dsha-page summary { cursor: pointer; }
+.dsha-page article, .dsha-page .dsha-pending { padding-block: .7rem; border-top: 1px solid var(--dsw-alias-border-l1); }
+.dsha-page .dsha-answer, .dsha-page .dsha-pending { white-space: pre-wrap; }
+.dsha-page .dsha-link { color: var(--dsw-alias-brand-primary); background: transparent; border: 0; padding-inline: 0; }
+.dsha-page .dsha-form { flex: none; border-top: 1px solid var(--dsw-alias-border-l1); padding: .65rem 1rem .8rem; }
+.dsha-page label { display: block; font-weight: 600; margin-bottom: .3rem; font-size: .88em; }
+.dsha-page textarea { display: block; width: 100%; resize: vertical; min-height: 2.5rem; max-height: 9rem; font: inherit; font-size: .94em; color: inherit; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px; padding: .4rem .55rem; }
+.dsha-page .dsha-footer { margin-top: .45rem; }
+.dsha-page .dsha-send { margin-inline-start: auto; border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }
+.dsha-page .dsha-danger, .dsha-page .dsha-error { color: var(--dsw-alias-state-error-primary); }
+.dsha-page .dsha-error, .dsha-page .dsha-notice:not(:empty), .dsha-page .dsha-warn { font-size: .9em; margin: .4rem 0; }
+.dsha-page .dsha-warn { margin-inline: 1rem; }
+.dsha-page .dsha-records ul { list-style: none; padding: 0; margin: 0; }
+.dsha-page .dsha-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; width: 100%; text-align: start; padding: .55rem .7rem; margin: 0 0 .4rem; }
+.dsha-page .dsha-row strong, .dsha-page .dsha-row span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dsha-page .dsha-row span { color: var(--dsw-alias-label-secondary); }
