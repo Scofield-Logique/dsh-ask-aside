@@ -18,6 +18,7 @@ test('only the exact Desktop app gets the forwarding marker; native fetch keeps 
   t.mock.method(globalThis, 'fetch', function (_url, init) {
     assert.equal(this, globalThis);
     marker = new Headers(init.headers).get('x-dsh-ask-aside-client');
+    assert.equal(init.mode, marker === 'desktop' ? 'cors' : 'same-origin');
     return Response.json({ answer: 'ok' });
   });
   for (const [base, expected] of [['dsh-app://app/', 'desktop'], ['https://app/', null],
@@ -25,6 +26,18 @@ test('only the exact Desktop app gets the forwarding marker; native fetch keeps 
     await createTransport(base, k => k)({}, new AbortController().signal);
     assert.equal(marker, expected);
   }
+});
+
+test('a rejected desktop request is not automatically replayed and cancellation stays distinct', async () => {
+  let calls = 0;
+  const ask = createTransport('dsh-app://app/', k => k, async () => {
+    calls++;
+    throw new TypeError('Failed to fetch');
+  });
+  await assert.rejects(ask({}, new AbortController().signal), { message: 'networkError' });
+  assert.equal(calls, 1);
+  await assert.rejects(ask({}, AbortSignal.abort()), { message: 'Failed to fetch' });
+  assert.equal(calls, 2);
 });
 
 test('HTTP, malformed, and provider errors use safe actionable UI strings', async () => {

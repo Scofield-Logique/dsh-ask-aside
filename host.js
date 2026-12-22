@@ -48,9 +48,10 @@ function admitBrowser(ctx, request) {
   const admission = ctx.connection.admit(request);
   if (admission.rejection) throw new Fault(admission.rejection === 401 ? 401 : 403, DENIED);
   const peer = admission.peer;
-  if (!peer || peer.principal?.kind !== 'owner' || !peer.id || peer.id !== ctx.connection.browserPeer.id) {
+  if (!peer || peer.principal?.kind !== 'owner' || !peer.id) {
     throw new Fault(403, DENIED);
   }
+  const sharedBrowser = peer.id === ctx.connection.browserPeer?.id;
   // request.url has the synthetic origin http://dsh.internal. Compare the
   // *admitted* Host with the browser Origin, not that URL or forwarded headers.
   const origin = request.headers.get('origin');
@@ -62,10 +63,12 @@ function admitBrowser(ctx, request) {
       // forwards to its own loopback listener. The marker is not authentication:
       // it distinguishes this non-simple request only AFTER signed peer admission.
       if (site !== null || request.headers.get('x-dsh-ask-aside-client') !== 'desktop') throw new Error();
+      if (!sharedBrowser && !/^dsh-desktop-session=[^;,\s]+$/u.test(request.headers.get('cookie') ?? '')) throw new Error();
       const listener = new URL(ctx.webServer.getOrigin());
       if (listener.protocol !== 'http:' || listener.hostname !== '127.0.0.1' || host !== listener.host) throw new Error();
       return peer;
     }
+    if (!sharedBrowser && !ctx.get('deviceHub')?.lookup(peer)) throw new Error();
     const url = new URL(origin);
     if (!host || /[\s/\\?#@,]/u.test(host) || !['http:', 'https:'].includes(url.protocol) || origin !== url.origin ||
         origin !== new URL(`${url.protocol}//${host}`).origin) throw new Error();

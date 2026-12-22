@@ -49,11 +49,22 @@ test('controller → transport → host → text model and back; aside-only hist
   assert.equal(draft.length, 2); assert.match(draft[1], /answer 2/); ctl.dispose();
 });
 
-test('Desktop protocol forwarding without browser origin headers reaches the model exactly once', async () => {
+test('mounted Desktop route authenticates through declared services and calls the model once', async t => {
   const listener = new URL('http://127.0.0.1:40713');
   const peer = { id: 'desktop-browser-fixture', principal: { kind: 'owner' }, signal: new AbortController().signal };
   let requests = 0, calls = 0;
-  const host = createExplainHandler({ connection: { admit: () => ({ peer }), browserPeer: peer },
+  const { apply, inject } = await import('../index.js');
+  let route;
+  const connection = {
+    get authentication() {
+      if (!inject.includes('connection.authentication')) throw new Error('missing connection.authentication injection');
+      return { authenticate: () => ({ peer }) };
+    },
+    admit(request) { return this.authentication.authenticate(request); },
+    browserPeer: { id: 'in-process' },
+    fetch: { register(value) { route = value; return () => { route = undefined; }; } },
+  };
+  apply({ connection, effect(setup) { t.after(setup()); },
     webServer: { getOrigin: () => listener.origin },
     agentDefaultModel: { currentSelection: () => ({ provider: 'test', model: 'fake' }) },
     llm: { stream: async function* () {
@@ -62,11 +73,60 @@ test('Desktop protocol forwarding without browser origin headers reaches the mod
   const explain = createTransport('dsh-app://app/', k => k, (url, init) => {
     requests++;
     assert.equal(url.href, 'dsh-app://app/api/ask-aside.explain');
-    assert.equal(init.mode, 'same-origin'); assert.equal(init.credentials, 'same-origin');
+    assert.equal(route.path, url.pathname);
+    assert.equal(init.credentials, 'same-origin'); assert.equal(init.redirect, 'error');
     const headers = new Headers(init.headers);
     headers.delete('origin'); headers.delete('sec-fetch-site'); headers.set('host', listener.host);
-    return host(new Request('http://dsh.internal' + url.pathname, { ...init, headers }));
+    headers.set('cookie', 'dsh-desktop-session=fixture');
+    return route.fetch(new Request('http://dsh.internal' + url.pathname, { ...init, headers }));
   });
   assert.equal(await explain({ selection: 'example', question: 'why?' }, new AbortController().signal), 'desktop answer');
   assert.deepEqual([requests, calls], [1, 1]);
+});
+
+test('Web login is bound to its own device, separate from in-process and API owners', async () => {
+  const login = { id: 'login', principal: { kind: 'owner' }, signal: new AbortController().signal };
+  const hub = { lookup: peer => peer === login ? { kind: 'browser' } : undefined };
+  let peer = login, calls = 0;
+  const host = createExplainHandler({
+    connection: { admit: () => ({ peer }), browserPeer: { id: 'in-process' } },
+    get: name => name === 'deviceHub' ? hub : undefined, webServer: { protocol: 'https:' },
+    agentDefaultModel: { currentSelection: () => ({ provider: 'test', model: 'fake' }) },
+    llm: { stream: async function* () {
+      calls++; yield { type: 'text-delta', index: 0, text: 'web answer' }; yield { type: 'finish', reason: { kind: 'stop' } };
+    } },
+  });
+  const post = origin => host(new Request('http://dsh.internal/api/ask-aside.explain', {
+    method: 'POST', headers: { origin, host: 'test.invalid', 'sec-fetch-site': 'same-origin', 'content-type': 'application/json' },
+    body: JSON.stringify({ selection: 'example', question: 'why?' }),
+  }));
+  assert.equal((await post('https://test.invalid')).status, 200);
+  assert.equal((await post('https://other.invalid')).status, 403);
+  peer = { ...login, id: 'api' };
+  assert.equal((await post('https://test.invalid')).status, 403);
+  assert.equal(calls, 1);
+});
+
+test('Desktop forwarding still requires owner admission, desktop login, and the local listener', async () => {
+  const peer = { id: 'desktop', principal: { kind: 'owner' }, signal: new AbortController().signal };
+  let admission = { peer }, calls = 0;
+  const host = createExplainHandler({
+    connection: { admit: () => admission, browserPeer: { id: 'in-process' } },
+    webServer: { getOrigin: () => 'http://127.0.0.1:40713' },
+    agentDefaultModel: { currentSelection() { calls++; } },
+  });
+  const post = extra => host(new Request('http://dsh.internal/api/ask-aside.explain', {
+    method: 'POST', headers: { host: '127.0.0.1:40713', 'content-type': 'application/json',
+      'x-dsh-ask-aside-client': 'desktop', cookie: 'dsh-desktop-session=fixture', ...extra },
+    body: JSON.stringify({ selection: 'example', question: 'why?' }),
+  }));
+  for (const headers of [{ cookie: '' }, { cookie: 'api=fixture' }, { cookie: 'dsh-desktop-session=fixture; api=fixture' },
+    { 'x-dsh-ask-aside-client': '' }, { host: '127.0.0.1:40714' }, { 'sec-fetch-site': 'cross-site' }]) {
+    assert.equal((await post(headers)).status, 403);
+  }
+  admission = { peer: { ...peer, principal: { kind: 'guest' } } };
+  assert.equal((await post()).status, 403);
+  admission = { rejection: 401 };
+  assert.equal((await post()).status, 401);
+  assert.equal(calls, 0);
 });

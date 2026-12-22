@@ -1,7 +1,7 @@
 import { ROUTE, createExplainHandler } from './host.js';
 
 export const name = 'ask-aside';
-export const inject = ['connection', 'webServer', 'agentDefaultModel', 'llm'];
+export const inject = ['connection', 'connection.authentication', 'webServer', 'agentDefaultModel', 'llm'];
 
 export function apply(ctx) {
   ctx.effect(() => {

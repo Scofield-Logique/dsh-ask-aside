@@ -926,13 +926,14 @@ ${next}`;
   function createTransport(base, t, fetchImpl = (url, init) => globalThis.fetch(url, init)) {
     const url = new URL("api/ask-aside.explain", base);
     const headers = { "Content-Type": "application/json", Accept: "application/json" };
-    if (url.protocol === "dsh-app:" && url.host === "app") headers["X-DSH-Ask-Aside-Client"] = "desktop";
+    const desktop = url.protocol === "dsh-app:" && url.host === "app";
+    if (desktop) headers["X-DSH-Ask-Aside-Client"] = "desktop";
     return async function explain(payload, signal) {
       let res;
       try {
         res = await fetchImpl(url, {
           method: "POST",
-          mode: "same-origin",
+          mode: desktop ? "cors" : "same-origin",
           credentials: "same-origin",
           redirect: "error",
           cache: "no-store",
