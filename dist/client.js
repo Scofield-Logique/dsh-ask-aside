@@ -4,15 +4,29 @@
     meta: { title: "Ask Aside", description: "Select text in an AI reply for an explanation and follow-ups in the right sidebar. Open Start to revisit this conversation’s asides. Only an explicit quote adds text to the main draft." },
     title: "Ask Aside",
     askSelection: "Ask aside",
-    guideHint: "Select text in a reply and choose Ask aside, or continue an aside here.",
+    guideHint: "Choose an aside model, review past asides or ask a follow-up.",
     sessionHistory: "Asides in this chat",
     sessionRecords: "Asides in this conversation",
     noSessionRecords: "No asides in this conversation yet.",
     answerReady: "Your explanation is ready.",
     draftRestored: "Your unsent question has been restored.",
     history: "Reply history",
-    privacyHint: "Saved in this browser, not in the main chat. Your default model gets the selection, relevant excerpts and the last four turns from this aside.",
-    actionHint: "With a selection, send the passage and nearby context to the default model. Without one, open this reply’s history.",
+    asideModel: "Aside model",
+    defaultModel: "Use DSH default",
+    modelHint: "Applies to the next aside without changing the main chat model.",
+    refresh: "Refresh",
+    refreshModels: "Refresh model list",
+    modelsLoading: "Loading models…",
+    modelsLoadError: "Could not load the model list. Refresh to retry or choose the DSH default.",
+    modelsAllFailed: "No provider could list its models. Check the connection and refresh the list.",
+    unavailableLabel: "unavailable",
+    modelsPartial: "Some providers could not be listed. Other models are still available.",
+    modelsEmpty: "No text models available for asides. Check your DSH models and refresh.",
+    modelUnverified: "Could not load the selected provider’s models. Refresh or choose another model.",
+    modelUnavailable: "The selected model is unavailable. Refresh the list, choose another model or switch to the DSH default, then send again.",
+    modelMemoryOnly: "Your model choice will only be kept on this page.",
+    privacyHint: "Saved in this browser, not in the main chat. The model used for this aside gets the selection, relevant excerpts and the last four turns from this passage.",
+    actionHint: "With a selection, send the passage and nearby context to the aside model. Without one, browse this reply’s history or choose a model.",
     selected: "Your selection",
     context: "Context sent with the question",
     originQuestion: "Original question:",
@@ -21,7 +35,7 @@
     defaultQuestion: "What does this mean here? Explain it in plain language and give one short example that fits the context.",
     recordsTitle: "Asides on this reply",
     noRecords: "No asides on this reply yet.",
-    selectHint: "Select text in a completed AI reply, then choose Ask aside below the reply or in the right-click menu to see an explanation here.",
+    selectHint: "Choose a model above, then select text in a completed AI reply and choose Ask aside below the reply or in the right-click menu.",
     copySelection: "Copy selection",
     followup: "Ask about this passage",
     placeholder: "For example: how does this differ from the previous concept?",
@@ -46,23 +60,37 @@
     invalid: "The selection or question is not valid. Try a shorter passage or question.",
     busyError: "Too many asides are running. Try again shortly.",
     timeout: "The aside timed out. Try again with a shorter question.",
-    modelError: "The default model could not answer. Check the DSH default model and its connection, then retry."
+    modelError: "The aside model could not answer. Check its provider connection or choose another model and retry."
   };
 
   // locale/zh.json
   var zh_default = {
-    meta: { title: "旁问", description: "随文而问，不扰主线。选中 AI 回复里的词句，点「问这段」即可在右侧栏查看解释、继续追问。只有主动引用才会写入主对话草稿。" },
+    meta: { title: "旁问", description: "选中 AI 回复里的词句，点「问这段」即可在右侧栏查看解释、继续追问。可以单独选择旁问模型，只有主动引用才会写入主对话草稿。" },
     title: "旁问",
     askSelection: "问这段",
-    guideHint: "随文而问，不扰主线。",
+    guideHint: "选择旁问模型，查看记录或继续追问。",
     sessionHistory: "旁问记录",
     sessionRecords: "旁问记录",
     noSessionRecords: "这个会话还没有旁问。",
     answerReady: "解释已就绪。",
     draftRestored: "已恢复未发出的旁问。",
     history: "本条记录",
-    privacyHint: "不写入主对话，记录保存在本浏览器。默认模型会收到选区、相关原文和本处最近四轮旁问。",
-    actionHint: "选中词句后点击，将原文和少量语境发给默认模型；未选择时只查看记录。",
+    asideModel: "旁问模型",
+    defaultModel: "跟随 DSH 默认模型",
+    modelHint: "下次旁问使用所选模型，不影响主对话。",
+    refresh: "刷新",
+    refreshModels: "刷新模型列表",
+    modelsLoading: "正在读取模型列表…",
+    modelsLoadError: "未能读取模型列表。可以刷新重试，或使用 DSH 默认模型。",
+    modelsAllFailed: "未能列出任何提供方的模型。请检查连接并刷新列表。",
+    unavailableLabel: "不可用",
+    modelsPartial: "部分提供方的模型未能列出，其他模型仍可选。",
+    modelsEmpty: "没有可用于旁问的文本模型。请检查 DSH 模型配置后刷新。",
+    modelUnverified: "暂时无法读取所选提供方的模型列表。请刷新或改选模型。",
+    modelUnavailable: "所选模型当前不可用。请刷新列表、改选其他模型或切回默认，再发送。",
+    modelMemoryOnly: "模型选择只会保留在当前页面。",
+    privacyHint: "旁问不写入主对话。所用模型会收到选区、相关原文和本处最近四轮问答；记录保存在本浏览器。",
+    actionHint: "有选区时，将原文和少量语境发给旁问模型；没有选区时，只查看记录或选择模型。",
     selected: "你选中的原文",
     context: "查看随问题发送的语境",
     originQuestion: "原问题：",
@@ -71,7 +99,7 @@
     defaultQuestion: "这段话在这里是什么意思？请用白话解释，举一个贴合上下文的小例子。",
     recordsTitle: "这条回复的旁问记录",
     noRecords: "这条回复还没有旁问。",
-    selectHint: "在已完成的 AI 回复里选中词句，点回复下方或右键菜单中的「问这段」，就能在这里查看解释。",
+    selectHint: "可以先在上方选择模型，再选中 AI 回复里的词句，点回复下方或右键菜单中的「问这段」。",
     copySelection: "复制所选文字",
     followup: "继续问这一处",
     placeholder: "例如：这里说的和上一个概念有什么区别？",
@@ -96,7 +124,7 @@
     invalid: "这次旁问的文本不符合要求。请缩短选区或问题后重试。",
     busyError: "同时进行的旁问太多，请稍后重试。",
     timeout: "旁问超时了。可以缩短问题后再试。",
-    modelError: "默认模型暂时无法回答。请检查 DSH 的默认模型与连接，再重试。"
+    modelError: "旁问模型暂时无法回答。请检查该提供方的连接，或换一个模型再试。"
   };
 
   // src/state.js
@@ -384,14 +412,159 @@ ${pair.answer}`);
     };
   }
 
+  // src/models.js
+  var validId = (id) => typeof id === "string" && id.length > 0 && id.length <= 256 && id === id.trim() && !/[\u0000-\u001f\u007f-\u009f]/u.test(id);
+  var route = (r) => validId(r?.provider) && validId(r?.model) ? { provider: r.provider, model: r.model } : null;
+  var routeKey = (r) => r ? JSON.stringify([r.provider, r.model]) : "";
+  var findModel = (groups, r) => groups.find((g) => g.id === r?.provider)?.models.find((m) => m.id === r.model);
+  function catalogNotice({ status, selection, groups, failedProviders }) {
+    if (status === "loading") return "modelsLoading";
+    if (status === "error") return "modelsLoadError";
+    if (status !== "ready") return null;
+    if (selection && !findModel(groups, selection)) {
+      return failedProviders.includes(selection.provider) ? "modelUnverified" : "modelUnavailable";
+    }
+    if (failedProviders.length) return groups.length ? "modelsPartial" : "modelsAllFailed";
+    return groups.length ? null : "modelsEmpty";
+  }
+  function readModelCatalog(ctx) {
+    const models = ctx.get("remote.models");
+    if (models) return models.catalog();
+    return ctx.remote.session.modelCatalog();
+  }
+  function createAsideModels(storage, scope, readCatalog) {
+    const key = `dsh-ask-aside:model:v1:${encodeURIComponent(scope)}`;
+    let selection = null, memoryOnly = !storage;
+    try {
+      const raw = storage?.getItem(key);
+      if (raw && raw.length <= 4096) selection = route(JSON.parse(raw));
+    } catch {
+    }
+    let state = { selection, memoryOnly, status: "idle", groups: [], defaultModel: null, failedProviders: [] }, inflight;
+    const listeners = /* @__PURE__ */ new Set();
+    function update(patch) {
+      state = { ...state, ...patch };
+      for (const fn of listeners) fn();
+    }
+    function refresh() {
+      if (inflight) return inflight;
+      inflight = Promise.resolve().then(readCatalog).then((result) => {
+        if (!result?.ok || !Array.isArray(result.value?.groups)) throw new Error();
+        const catalog = result.value;
+        const groups = [];
+        for (const g of catalog.groups) {
+          if (!validId(g?.id) || !Array.isArray(g.models)) continue;
+          const models = g.models.filter((m) => validId(m?.id) && (m.inputModalities === void 0 || Array.isArray(m.inputModalities) && m.inputModalities.includes("text"))).map((m) => ({ id: m.id, name: m.name || m.id }));
+          if (models.length) groups.push({ id: g.id, name: g.name || g.id, models });
+        }
+        const failedProviders = (catalog.failures ?? []).map((f) => f.id);
+        update({ groups, defaultModel: route(catalog.default), failedProviders, status: "ready" });
+      }).catch(() => update({ status: "error", groups: [], defaultModel: null, failedProviders: [] })).finally(() => {
+        inflight = void 0;
+      });
+      update({ status: "loading" });
+      return inflight;
+    }
+    function choose(value) {
+      let next = null;
+      if (value !== "") {
+        try {
+          const [provider, model] = JSON.parse(value);
+          next = route({ provider, model });
+        } catch {
+          return;
+        }
+        if (!next || !findModel(state.groups, next)) return;
+      }
+      try {
+        if (next) storage?.setItem(key, JSON.stringify(next));
+        else storage?.removeItem(key);
+        memoryOnly = !storage;
+      } catch {
+        memoryOnly = true;
+      }
+      update({ selection: next, memoryOnly });
+    }
+    return {
+      refresh,
+      choose,
+      getSnapshot: () => state,
+      subscribe: (fn) => {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      }
+    };
+  }
+  function withAsideModel(explain, models, t) {
+    return (payload, signal) => {
+      const state = models.getSnapshot();
+      const { selection, groups, status } = state;
+      if (!selection) return explain(payload, signal);
+      if (status === "error" || status === "ready" && !findModel(groups, selection)) {
+        throw new Error(t(catalogNotice(state)));
+      }
+      return explain({ ...payload, modelSelection: { ...selection } }, signal);
+    };
+  }
+
   // src/style.css
-  var style_default = ".dsha-page { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }\n.dsha-page *, .dsha-page *::before, .dsha-page *::after { box-sizing: border-box; }\n.dsha-page .dsha-head, .dsha-page .dsha-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }\n.dsha-page .dsha-head { flex: none; padding: .75rem 1rem; border-bottom: 1px solid var(--dsw-alias-border-l1); }\n.dsha-page h2 { margin: 0; margin-inline-end: auto; font-size: 1rem; }\n.dsha-page h3 { margin: 0 0 .4rem; font-size: .94rem; }\n.dsha-page button { max-width: 100%; font: inherit; font-size: .88em; color: inherit; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px; padding: .32rem .6rem; cursor: pointer; }\n.dsha-page button:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }\n.dsha-page button:disabled { opacity: .55; cursor: not-allowed; }\n.dsha-page :focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.dsha-page .dsha-scroll { position: relative; flex: 1 1 auto; min-height: 4rem; padding: .85rem 1rem; overflow: auto; overscroll-behavior: contain; }\n.dsha-page .dsha-muted, .dsha-page .dsha-kicker, .dsha-page summary { color: var(--dsw-alias-label-secondary); font-size: .86em; }\n.dsha-page .dsha-muted { margin: .65rem 0; }\n.dsha-page .dsha-hint { margin: .6rem 0; }\n.dsha-page .dsha-empty { font-weight: 600; margin: .3rem 0; }\n.dsha-page .dsha-anchor { padding: .6rem .75rem; border-inline-start: 3px solid var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-layer-1); border-radius: 4px; }\n.dsha-page blockquote, .dsha-page details p { margin: .2rem 0; white-space: pre-wrap; }\n.dsha-page summary { cursor: pointer; }\n.dsha-page article, .dsha-page .dsha-pending { padding-block: .7rem; border-top: 1px solid var(--dsw-alias-border-l1); }\n.dsha-page .dsha-answer, .dsha-page .dsha-pending { white-space: pre-wrap; }\n.dsha-page .dsha-link { color: var(--dsw-alias-brand-primary); background: transparent; border: 0; padding-inline: 0; }\n.dsha-page .dsha-form { flex: none; border-top: 1px solid var(--dsw-alias-border-l1); padding: .65rem 1rem .8rem; }\n.dsha-page label { display: block; font-weight: 600; margin-bottom: .3rem; font-size: .88em; }\n.dsha-page textarea { display: block; width: 100%; resize: vertical; min-height: 2.5rem; max-height: 9rem; font: inherit; font-size: .94em; color: inherit; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px; padding: .4rem .55rem; }\n.dsha-page .dsha-footer { margin-top: .45rem; }\n.dsha-page .dsha-send { margin-inline-start: auto; border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }\n.dsha-page .dsha-danger, .dsha-page .dsha-error { color: var(--dsw-alias-state-error-primary); }\n.dsha-page .dsha-error, .dsha-page .dsha-notice:not(:empty), .dsha-page .dsha-warn { font-size: .9em; margin: .4rem 0; }\n.dsha-page .dsha-warn { margin-inline: 1rem; }\n.dsha-page .dsha-records ul { list-style: none; padding: 0; margin: 0; }\n.dsha-page .dsha-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; width: 100%; text-align: start; padding: .55rem .7rem; margin: 0 0 .4rem; }\n.dsha-page .dsha-row strong, .dsha-page .dsha-row span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\n.dsha-page .dsha-row span { color: var(--dsw-alias-label-secondary); }\n";
+  var style_default = ".dsha-page { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }\n.dsha-page *, .dsha-page *::before, .dsha-page *::after { box-sizing: border-box; }\n.dsha-page .dsha-head, .dsha-page .dsha-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }\n.dsha-page .dsha-head { flex: none; padding: .75rem 1rem; border-bottom: 1px solid var(--dsw-alias-border-l1); }\n.dsha-page .dsha-model { flex: none; padding: .5rem 1rem; border-bottom: 1px solid var(--dsw-alias-border-l1); }\n.dsha-page .dsha-model-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }\n.dsha-page .dsha-model-row label { margin: 0; }\n.dsha-page .dsha-model select { flex: 1 1 9rem; min-width: 0; max-width: 100%; font: inherit; font-size: .88em; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px; padding: .3rem; text-overflow: ellipsis; }\n.dsha-page .dsha-model-help, .dsha-page .dsha-model-status p { margin: .25rem 0 0; font-size: .83em; color: var(--dsw-alias-label-secondary); }\n.dsha-page h2 { margin: 0; margin-inline-end: auto; font-size: 1rem; }\n.dsha-page h3 { margin: 0 0 .4rem; font-size: .94rem; }\n.dsha-page button { max-width: 100%; font: inherit; font-size: .88em; color: inherit; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px; padding: .32rem .6rem; cursor: pointer; }\n.dsha-page button:hover:not(:disabled):not([aria-disabled=true]) { background: var(--dsw-alias-interactive-bg-hover); }\n.dsha-page button:disabled, .dsha-page button[aria-disabled=true] { opacity: .55; cursor: not-allowed; }\n.dsha-page :focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }\n.dsha-page .dsha-scroll { position: relative; flex: 1 1 auto; min-height: 4rem; padding: .85rem 1rem; overflow: auto; overscroll-behavior: contain; }\n.dsha-page .dsha-muted, .dsha-page .dsha-kicker, .dsha-page summary { color: var(--dsw-alias-label-secondary); font-size: .86em; }\n.dsha-page .dsha-muted { margin: .65rem 0; }\n.dsha-page .dsha-hint { margin: .6rem 0; }\n.dsha-page .dsha-empty { font-weight: 600; margin: .3rem 0; }\n.dsha-page .dsha-anchor { padding: .6rem .75rem; border-inline-start: 3px solid var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-layer-1); border-radius: 4px; }\n.dsha-page blockquote, .dsha-page details p { margin: .2rem 0; white-space: pre-wrap; }\n.dsha-page summary { cursor: pointer; }\n.dsha-page article, .dsha-page .dsha-pending { padding-block: .7rem; border-top: 1px solid var(--dsw-alias-border-l1); }\n.dsha-page .dsha-answer, .dsha-page .dsha-pending { white-space: pre-wrap; }\n.dsha-page .dsha-link { color: var(--dsw-alias-brand-primary); background: transparent; border: 0; padding-inline: 0; }\n.dsha-page .dsha-form { flex: none; border-top: 1px solid var(--dsw-alias-border-l1); padding: .65rem 1rem .8rem; }\n.dsha-page label { display: block; font-weight: 600; margin-bottom: .3rem; font-size: .88em; }\n.dsha-page textarea { display: block; width: 100%; resize: vertical; min-height: 2.5rem; max-height: 9rem; font: inherit; font-size: .94em; color: inherit; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px; padding: .4rem .55rem; }\n.dsha-page .dsha-footer { margin-top: .45rem; }\n.dsha-page .dsha-send { margin-inline-start: auto; border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }\n.dsha-page .dsha-danger, .dsha-page .dsha-error { color: var(--dsw-alias-state-error-primary); }\n.dsha-page .dsha-error, .dsha-page .dsha-notice:not(:empty), .dsha-page .dsha-warn { font-size: .9em; margin: .4rem 0; }\n.dsha-page .dsha-warn { margin-inline: 1rem; }\n.dsha-page .dsha-records ul { list-style: none; padding: 0; margin: 0; }\n.dsha-page .dsha-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; width: 100%; text-align: start; padding: .55rem .7rem; margin: 0 0 .4rem; }\n.dsha-page .dsha-row strong, .dsha-page .dsha-row span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\n.dsha-page .dsha-row span { color: var(--dsw-alias-label-secondary); }\n";
 
   // src/panel.js
-  function createPanel(React, pages) {
+  function createPanel(React, pages, models) {
     const h = React.createElement;
     function Button({ children, ...props }) {
       return h("button", { type: "button", ...props }, children);
+    }
+    function ModelPicker({ t, busy }) {
+      const m = React.useSyncExternalStore(models.subscribe, models.getSnapshot, models.getSnapshot);
+      const id = React.useId(), help = React.useId(), statusId = React.useId();
+      React.useEffect(() => {
+        if (models.getSnapshot().status === "idle") void models.refresh();
+      }, []);
+      const selected = findModel(m.groups, m.selection);
+      const defaultModel = findModel(m.groups, m.defaultModel);
+      const provider = m.groups.find((g) => g.id === m.defaultModel?.provider);
+      const defaultLabel = defaultModel ? `${t("defaultModel")} · ${defaultModel.name} · ${provider.name}` : t("defaultModel");
+      const missing = m.selection && !selected;
+      const status = catalogNotice(m);
+      return h(
+        "div",
+        { className: "dsha-model" },
+        h(
+          "div",
+          { className: "dsha-model-row" },
+          h("label", { htmlFor: id }, t("asideModel")),
+          h(
+            "select",
+            {
+              id,
+              value: routeKey(m.selection),
+              disabled: busy,
+              title: m.selection ? `${selected?.name ?? m.selection.model} · ${m.selection.provider}` : defaultLabel,
+              "aria-describedby": `${help} ${statusId}`,
+              onChange: (e) => models.choose(e.target.value)
+            },
+            h("option", { value: "" }, defaultLabel),
+            missing && h(
+              "option",
+              { value: routeKey(m.selection), disabled: true },
+              `${m.selection.model} · ${m.selection.provider}` + (status === "modelUnavailable" ? ` (${t("unavailableLabel")})` : "")
+            ),
+            m.groups.map((g) => h("optgroup", { key: g.id, label: g.name }, g.models.map((model) => h("option", { key: model.id, value: routeKey({ provider: g.id, model: model.id }) }, `${model.name} · ${g.name}`))))
+          ),
+          h(Button, {
+            "aria-disabled": m.status === "loading",
+            "aria-label": t("refreshModels"),
+            title: t("refreshModels"),
+            onClick: () => {
+              if (m.status !== "loading") void models.refresh();
+            }
+          }, t("refresh"))
+        ),
+        h("p", { id: help, className: "dsha-model-help" }, t("modelHint")),
+        h("div", { id: statusId, role: "status", className: "dsha-model-status" }, status && h("p", null, t(status)), m.memoryOnly && h("p", null, t("modelMemoryOnly")))
+      );
     }
     function ThreadPage({ ctl, t }) {
       const v = React.useSyncExternalStore(ctl.subscribe, ctl.getSnapshot, ctl.getSnapshot);
@@ -429,6 +602,7 @@ ${pair.answer}`);
           h("h2", { id: titleId, ref: title, tabIndex: -1 }, t(detail ? "thread" : sessionList ? "sessionRecords" : "recordsTitle")),
           !sessionList && h(Button, { onClick: navigate(backToReply ? ctl.history : ctl.sessionHistory), disabled: v.busy }, t(backToReply ? "history" : "sessionHistory"))
         ),
+        h(ModelPicker, { t, busy: v.busy }),
         v.unavailable && h("p", { className: "dsha-warn", role: "status" }, t("noStorage")),
         h(
           "div",
@@ -916,6 +1090,7 @@ ${next}`;
     401: "unauthorized",
     403: "unauthorized",
     404: "notFound",
+    409: "modelUnavailable",
     413: "invalid",
     415: "invalid",
     422: "sensitive",
@@ -960,7 +1135,7 @@ ${next}`;
   // src/client.js
   window.__ModuleLoader__.load({ id: ID2, factory(require2) {
     const React = require2("react");
-    return { inject: ["slots", "locale", "sessions", "conversation", "uiConversation", "sidebarRight", "sidebarRightTabs"], apply(ctx) {
+    return { inject: ["remote", "remote.session", "slots", "locale", "sessions", "conversation", "uiConversation", "sidebarRight", "sidebarRightTabs"], apply(ctx) {
       ctx.effect(() => ctx.locale.register(ID2, { en: en_default, zh: zh_default }), `${ID2}: dictionaries`);
       const t = ctx.locale.bind(ID2);
       let storage;
@@ -969,13 +1144,15 @@ ${next}`;
       } catch {
       }
       const scope = new URL(".", document.baseURI).pathname;
+      const models = createAsideModels(storage, scope, () => readModelCatalog(ctx));
+      const explain = withAsideModel(createTransport(document.baseURI, t), models, t);
       const pages = createSidebarPages(ctx.sidebarRight, {
         archive: createArchive(storage, scope),
-        explain: createTransport(document.baseURI, t),
+        explain,
         t
       }, (sid) => draftWriter(ctx, sid));
       ctx.effect(() => () => pages.dispose(), `${ID2}: release sidebar threads`);
-      registerSidebar(ctx, React, createPanel(React, pages), t);
+      registerSidebar(ctx, React, createPanel(React, pages, models), t);
       registerAsideSlots(ctx, React, pages);
     } };
   } });

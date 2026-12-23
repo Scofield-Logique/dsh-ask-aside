@@ -1,5 +1,5 @@
 const statusKey = status => ({ 400: 'invalid', 401: 'unauthorized', 403: 'unauthorized', 404: 'notFound',
-  413: 'invalid', 415: 'invalid', 422: 'sensitive', 429: 'busyError', 499: 'cancelled', 504: 'timeout' })[status] || 'modelError';
+  409: 'modelUnavailable', 413: 'invalid', 415: 'invalid', 422: 'sensitive', 429: 'busyError', 499: 'cancelled', 504: 'timeout' })[status] || 'modelError';
 
 export function createTransport(base, t, fetchImpl = (url, init) => globalThis.fetch(url, init)) {
   const url = new URL('api/ask-aside.explain', base);

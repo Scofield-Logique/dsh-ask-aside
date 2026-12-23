@@ -2,11 +2,16 @@
 .dsha-page *, .dsha-page *::before, .dsha-page *::after { box-sizing: border-box; }
 .dsha-page .dsha-head, .dsha-page .dsha-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .dsha-page .dsha-head { flex: none; padding: .75rem 1rem; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.dsha-page .dsha-model { flex: none; padding: .5rem 1rem; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.dsha-page .dsha-model-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.dsha-page .dsha-model-row label { margin: 0; }
+.dsha-page .dsha-model select { flex: 1 1 9rem; min-width: 0; max-width: 100%; font: inherit; font-size: .88em; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px; padding: .3rem; text-overflow: ellipsis; }
+.dsha-page .dsha-model-help, .dsha-page .dsha-model-status p { margin: .25rem 0 0; font-size: .83em; color: var(--dsw-alias-label-secondary); }
 .dsha-page h2 { margin: 0; margin-inline-end: auto; font-size: 1rem; }
 .dsha-page h3 { margin: 0 0 .4rem; font-size: .94rem; }
 .dsha-page button { max-width: 100%; font: inherit; font-size: .88em; color: inherit; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px; padding: .32rem .6rem; cursor: pointer; }
-.dsha-page button:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
-.dsha-page button:disabled { opacity: .55; cursor: not-allowed; }
+.dsha-page button:hover:not(:disabled):not([aria-disabled=true]) { background: var(--dsw-alias-interactive-bg-hover); }
+.dsha-page button:disabled, .dsha-page button[aria-disabled=true] { opacity: .55; cursor: not-allowed; }
 .dsha-page :focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
 .dsha-page .dsha-scroll { position: relative; flex: 1 1 auto; min-height: 4rem; padding: .85rem 1rem; overflow: auto; overscroll-behavior: contain; }
 .dsha-page .dsha-muted, .dsha-page .dsha-kicker, .dsha-page summary { color: var(--dsw-alias-label-secondary); font-size: .86em; }

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import { createArchive, createController, LIMIT } from '../src/state.js';
 import { createTransport } from '../src/transport.js';
+import { createAsideModels, routeKey, withAsideModel } from '../src/models.js';
 import { createExplainHandler, LIMITS } from '../host.js';
 
 const at = path => new URL(`../${path}`, import.meta.url);
@@ -16,8 +17,9 @@ test('the checked-in browser module registers the same lazy factory as the publi
   vm.runInNewContext(await fs.readFile(at(manifest.exports['./client']), 'utf8'), { window: { __ModuleLoader__: { load: d => defs.push(d) } } });
   assert.equal(defs.length, 1); assert.equal(defs[0].id, manifest.name); assert.equal(typeof defs[0].factory, 'function');
   assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-sidebar-right'));
+  assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-api-remotes'));
   const { inject } = defs[0].factory(() => ({}));
-  for (const service of ['sidebarRight', 'sidebarRightTabs']) assert.ok(inject.includes(service));
+  for (const service of ['remote', 'remote.session', 'sidebarRight', 'sidebarRightTabs']) assert.ok(inject.includes(service));
   const patch = await fs.readFile(at(manifest.dsh.bundle.patch), 'utf8'); assert.ok(patch.includes('name: ' + manifest.name));
   const languages = await Promise.all(['en', 'zh'].map(async l => JSON.parse(await fs.readFile(at(`locale/${l}.json`), 'utf8'))));
   assert.deepEqual(Object.keys(languages[0]).sort(), Object.keys(languages[1]).sort());
@@ -47,6 +49,70 @@ test('controller → transport → host → text model and back; aside-only hist
   assert.deepEqual(inputs[1].history, [{ question: 'defaultQuestion', answer: 'answer 1' }]);
   assert.deepEqual(draft, ['already typed']); await ctl.quote(1);
   assert.equal(draft.length, 2); assert.match(draft[1], /answer 2/); ctl.dispose();
+});
+
+test('an explicit aside model is validated before dispatch and never included in the prompt', async () => {
+  const peer = { id: 'browser', principal: { kind: 'owner' } };
+  const choice = { provider: 'second', model: 'shared/id' };
+  const calls = [];
+  let advertised = [{ provider: choice.provider, id: choice.model }];
+  const host = createExplainHandler({ connection: { admit: () => ({ peer }), browserPeer: peer },
+    agentDefaultModel: { currentSelection: () => ({ provider: 'first', model: 'default' }) },
+    llm: { listProviders: () => [{ id: 'second' }],
+      listModels: async () => advertised,
+      async *stream(request) {
+        calls.push(request);
+        yield { type: 'text-delta', index: 0, text: 'OK' };
+        yield { type: 'finish', reason: { kind: 'stop' } };
+      } } });
+  const send = modelSelection => host(new Request('https://example.test/api/ask-aside.explain', {
+    method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://example.test', host: 'example.test', 'sec-fetch-site': 'same-origin' },
+    body: JSON.stringify({ selection: 'queue', question: 'why?', modelSelection }),
+  }));
+  assert.equal((await send(choice)).status, 200);
+  assert.deepEqual(calls.map(o => [o.provider, o.model]), [[choice.provider, choice.model]]);
+  assert.equal(Object.hasOwn(JSON.parse(calls[0].messages[0].content[0].text), 'modelSelection'), false);
+  for (const invalid of [null, {}, { ...choice, model: ' ' }, { ...choice, reasoningEffort: 'high' }]) {
+    assert.equal((await send(invalid)).status, 400);
+  }
+  for (const entries of [[], [{ provider: choice.provider, id: choice.model, inputModalities: ['image'] }],
+    [{ provider: 'somewhere-else', id: choice.model }]]) {
+    advertised = entries;
+    assert.equal((await send(choice)).status, 409);
+  }
+  assert.equal(calls.length, 1);
+});
+
+test('sidebar choices reach exactly the selected model on a first ask and follow-up; stale routes keep the draft', async () => {
+  const a = { provider: 'account', model: 'vendor/same' }, b = { provider: 'key', model: 'vendor/same' };
+  const catalog = [a, b].map(r => ({ id: r.provider, name: r.provider, models: [{ id: r.model, name: 'Same' }] }));
+  const models = createAsideModels(undefined, '/', async () => ({ ok: true, value: { groups: catalog, failures: [] } }));
+  const peer = { id: 'browser', principal: { kind: 'owner' }, signal: new AbortController().signal };
+  const calls = []; let defaultReads = 0, available = [a, b];
+  const host = createExplainHandler({ connection: { admit: () => ({ peer }), browserPeer: peer }, webServer: { protocol: 'https:' },
+    agentDefaultModel: { currentSelection() { defaultReads++; return { provider: 'default', model: 'host', reasoningEffort: 'high' }; } },
+    llm: { listProviders: () => available.map(r => ({ id: r.provider, name: r.provider })),
+      listModels: async provider => available.filter(r => r.provider === provider).map(r => ({ id: r.model, name: 'Same', provider })),
+      async *stream(o) { calls.push(o); yield { type: 'text-delta', index: 0, text: 'OK' }; yield { type: 'finish', reason: { kind: 'stop' } }; } } });
+  const transport = createTransport('https://example.test/', k => k, (url, init) => host(new Request(url, {
+    ...init, headers: { ...init.headers, origin: url.origin, host: url.host, 'sec-fetch-site': 'same-origin' } })));
+  const ctl = createController({ archive: createArchive(), explain: withAsideModel(transport, models, k => k), t: k => k });
+  await models.refresh(); ctl.browseSession('s'); models.choose(routeKey(b)); assert.equal(calls.length, 0);
+  const done = new Promise(resolve => { const off = ctl.subscribe(() => { const v = ctl.getSnapshot();
+    if (v?.thread?.turns.length || v?.error) { off(); resolve(); }
+  }); });
+  ctl.open({ sessionId: 's', messageId: 'm', position: 'n@1:2', selection: 'term' }); await done;
+  assert.equal(ctl.getSnapshot().error, ''); assert.deepEqual(calls.map(o => [o.provider, o.model]), [[b.provider, b.model]]);
+  models.choose(routeKey(a)); assert.equal(calls.length, 1); await ctl.ask('Why?');
+  assert.deepEqual(calls.map(o => [o.provider, o.model]), [[b.provider, b.model], [a.provider, a.model]]);
+  assert.equal(defaultReads, 0); assert.equal(calls[1].reasoningEffort, undefined);
+  const content = JSON.parse(calls[1].messages[0].content[0].text);
+  assert.equal(content.modelSelection, undefined); assert.deepEqual(content.history, [{ question: 'defaultQuestion', answer: 'OK' }]);
+  available = [b]; await ctl.ask('Try again');
+  assert.equal(calls.length, 2); assert.equal(defaultReads, 0); assert.equal(ctl.getSnapshot().error, 'modelUnavailable');
+  assert.equal(ctl.getSnapshot().draft, 'Try again'); models.choose(''); assert.equal(calls.length, 2);
+  await ctl.ask(ctl.getSnapshot().draft); assert.deepEqual([calls[2].provider, calls[2].model, calls[2].reasoningEffort], ['default', 'host', 'high']);
+  assert.equal(defaultReads, 1); ctl.dispose();
 });
 
 test('mounted Desktop route authenticates through declared services and calls the model once', async t => {

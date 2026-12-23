@@ -1,9 +1,35 @@
 import { LIMIT } from './state.js';
+import { catalogNotice, routeKey, findModel } from './models.js';
 import styles from './style.css';
 
-export function createPanel(React, pages) {
+export function createPanel(React, pages, models) {
   const h = React.createElement;
   function Button({ children, ...props }) { return h('button', { type: 'button', ...props }, children); }
+  function ModelPicker({ t, busy }) {
+    const m = React.useSyncExternalStore(models.subscribe, models.getSnapshot, models.getSnapshot);
+    const id = React.useId(), help = React.useId(), statusId = React.useId();
+    React.useEffect(() => { if (models.getSnapshot().status === 'idle') void models.refresh(); }, []);
+    const selected = findModel(m.groups, m.selection);
+    const defaultModel = findModel(m.groups, m.defaultModel);
+    const provider = m.groups.find(g => g.id === m.defaultModel?.provider);
+    const defaultLabel = defaultModel ? `${t('defaultModel')} · ${defaultModel.name} · ${provider.name}` : t('defaultModel');
+    const missing = m.selection && !selected;
+    const status = catalogNotice(m);
+    return h('div', { className: 'dsha-model' },
+      h('div', { className: 'dsha-model-row' }, h('label', { htmlFor: id }, t('asideModel')),
+        h('select', { id, value: routeKey(m.selection), disabled: busy,
+          title: m.selection ? `${selected?.name ?? m.selection.model} · ${m.selection.provider}` : defaultLabel,
+          'aria-describedby': `${help} ${statusId}`, onChange: e => models.choose(e.target.value) },
+          h('option', { value: '' }, defaultLabel),
+          missing && h('option', { value: routeKey(m.selection), disabled: true },
+            `${m.selection.model} · ${m.selection.provider}` + (status === 'modelUnavailable' ? ` (${t('unavailableLabel')})` : '')),
+          m.groups.map(g => h('optgroup', { key: g.id, label: g.name }, g.models.map(model =>
+            h('option', { key: model.id, value: routeKey({ provider: g.id, model: model.id }) }, `${model.name} · ${g.name}`))))),
+        h(Button, { 'aria-disabled': m.status === 'loading', 'aria-label': t('refreshModels'), title: t('refreshModels'),
+          onClick: () => { if (m.status !== 'loading') void models.refresh(); } }, t('refresh'))),
+      h('p', { id: help, className: 'dsha-model-help' }, t('modelHint')),
+      h('div', { id: statusId, role: 'status', className: 'dsha-model-status' }, status && h('p', null, t(status)), m.memoryOnly && h('p', null, t('modelMemoryOnly'))));
+  }
   function ThreadPage({ ctl, t }) {
     const v = React.useSyncExternalStore(ctl.subscribe, ctl.getSnapshot, ctl.getSnapshot);
     const title = React.useRef(null), scroll = React.useRef(null), latest = React.useRef(null);
@@ -30,6 +56,7 @@ export function createPanel(React, pages) {
       h('header', { className: 'dsha-head' },
         h('h2', { id: titleId, ref: title, tabIndex: -1 }, t(detail ? 'thread' : sessionList ? 'sessionRecords' : 'recordsTitle')),
         !sessionList && h(Button, { onClick: navigate(backToReply ? ctl.history : ctl.sessionHistory), disabled: v.busy }, t(backToReply ? 'history' : 'sessionHistory'))),
+      h(ModelPicker, { t, busy: v.busy }),
       v.unavailable && h('p', { className: 'dsha-warn', role: 'status' }, t('noStorage')),
       h('div', { className: 'dsha-scroll', ref: scroll },
         !detail ? h('div', { className: 'dsha-records' },

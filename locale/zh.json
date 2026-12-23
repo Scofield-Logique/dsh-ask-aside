@@ -1,13 +1,15 @@
 {
-  "meta": { "title": "旁问", "description": "随文而问，不扰主线。选中 AI 回复里的词句，点「问这段」即可在右侧栏查看解释、继续追问。只有主动引用才会写入主对话草稿。" },
-  "title": "旁问", "askSelection": "问这段", "guideHint": "随文而问，不扰主线。", "sessionHistory": "旁问记录", "sessionRecords": "旁问记录", "noSessionRecords": "这个会话还没有旁问。",
+  "meta": { "title": "旁问", "description": "选中 AI 回复里的词句，点「问这段」即可在右侧栏查看解释、继续追问。可以单独选择旁问模型，只有主动引用才会写入主对话草稿。" },
+  "title": "旁问", "askSelection": "问这段", "guideHint": "选择旁问模型，查看记录或继续追问。", "sessionHistory": "旁问记录", "sessionRecords": "旁问记录", "noSessionRecords": "这个会话还没有旁问。",
   "answerReady": "解释已就绪。", "draftRestored": "已恢复未发出的旁问。", "history": "本条记录",
-  "privacyHint": "不写入主对话，记录保存在本浏览器。默认模型会收到选区、相关原文和本处最近四轮旁问。", "actionHint": "选中词句后点击，将原文和少量语境发给默认模型；未选择时只查看记录。",
+  "asideModel": "旁问模型", "defaultModel": "跟随 DSH 默认模型", "modelHint": "下次旁问使用所选模型，不影响主对话。", "refresh": "刷新", "refreshModels": "刷新模型列表",
+  "modelsLoading": "正在读取模型列表…", "modelsLoadError": "未能读取模型列表。可以刷新重试，或使用 DSH 默认模型。", "modelsAllFailed": "未能列出任何提供方的模型。请检查连接并刷新列表。", "unavailableLabel": "不可用", "modelsPartial": "部分提供方的模型未能列出，其他模型仍可选。", "modelsEmpty": "没有可用于旁问的文本模型。请检查 DSH 模型配置后刷新。", "modelUnverified": "暂时无法读取所选提供方的模型列表。请刷新或改选模型。", "modelUnavailable": "所选模型当前不可用。请刷新列表、改选其他模型或切回默认，再发送。", "modelMemoryOnly": "模型选择只会保留在当前页面。",
+  "privacyHint": "旁问不写入主对话。所用模型会收到选区、相关原文和本处最近四轮问答；记录保存在本浏览器。", "actionHint": "有选区时，将原文和少量语境发给旁问模型；没有选区时，只查看记录或选择模型。",
   "selected": "你选中的原文", "context": "查看随问题发送的语境", "originQuestion": "原问题：", "reference": "对应的前文：", "thread": "这处原文的旁问",
   "defaultQuestion": "这段话在这里是什么意思？请用白话解释，举一个贴合上下文的小例子。",
-  "recordsTitle": "这条回复的旁问记录", "noRecords": "这条回复还没有旁问。", "selectHint": "在已完成的 AI 回复里选中词句，点回复下方或右键菜单中的「问这段」，就能在这里查看解释。", "copySelection": "复制所选文字",
+  "recordsTitle": "这条回复的旁问记录", "noRecords": "这条回复还没有旁问。", "selectHint": "可以先在上方选择模型，再选中 AI 回复里的词句，点回复下方或右键菜单中的「问这段」。", "copySelection": "复制所选文字",
   "followup": "继续问这一处", "placeholder": "例如：这里说的和上一个概念有什么区别？", "send": "发送旁问", "thinking": "正在解释…", "stop": "停止", "cancelled": "已停止。问题还在，可以修改后重试。",
   "quoteDraft": "引用到主对话草稿", "quoteLabel": "旁问摘录：", "inDraft": "已加入主输入框，尚未发送。", "draftError": "主输入框暂时不可写，未加入草稿。你可以稍后重试或手动复制。",
   "noStorage": "浏览器暂时不能保存记录。新回答仍可在当前页面查看。", "delete": "删除此处记录", "confirmDelete": "确认删除", "keep": "保留", "deleteError": "无法删除浏览器中的记录，请检查站点存储权限。",
-  "noAnswer": "没有收到可用的文字回答。问题已保留，可以重试。", "networkError": "未能连接 DSH。请检查连接后重试。", "unauthorized": "当前页面未获得 DSH 所有者授权。请重新连接后重试。", "notFound": "DSH 未加载旁问服务。请检查插件是否启用。", "sensitive": "语境中可能带有密钥或登录凭据，本次未发给模型。请避开敏感段落再试。", "invalid": "这次旁问的文本不符合要求。请缩短选区或问题后重试。", "busyError": "同时进行的旁问太多，请稍后重试。", "timeout": "旁问超时了。可以缩短问题后再试。", "modelError": "默认模型暂时无法回答。请检查 DSH 的默认模型与连接，再重试。"
+  "noAnswer": "没有收到可用的文字回答。问题已保留，可以重试。", "networkError": "未能连接 DSH。请检查连接后重试。", "unauthorized": "当前页面未获得 DSH 所有者授权。请重新连接后重试。", "notFound": "DSH 未加载旁问服务。请检查插件是否启用。", "sensitive": "语境中可能带有密钥或登录凭据，本次未发给模型。请避开敏感段落再试。", "invalid": "这次旁问的文本不符合要求。请缩短选区或问题后重试。", "busyError": "同时进行的旁问太多，请稍后重试。", "timeout": "旁问超时了。可以缩短问题后再试。", "modelError": "旁问模型暂时无法回答。请检查该提供方的连接，或换一个模型再试。"
 }

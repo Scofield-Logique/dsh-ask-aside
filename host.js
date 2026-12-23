@@ -3,7 +3,7 @@
 export const ROUTE = '/api/ask-aside.explain';
 export const LIMITS = Object.freeze({
   selection: 1200, paragraph: 2400, originQuestion: 1000, reference: 1000, question: 600,
-  history: 4, answer: 2000, bodyBytes: 64 * 1024,
+  history: 4, answer: 2000, routeId: 256, bodyBytes: 64 * 1024,
   timeoutMs: 90_000, concurrency: 2, modelTokens: 2048,
 });
 
@@ -30,7 +30,8 @@ const looksSensitive = value => credentialPatterns.some(pattern => pattern.test(
 const INVALID = '旁问内容格式不正确，请重新选择文字后再试。';
 const DENIED = '请在已登录的 DSH 页面中发起旁问。';
 const CANCELLED = '这次旁问已取消。';
-const UNAVAILABLE = '默认模型暂时无法回答，请检查 DSH 模型设置或稍后重试。';
+const UNAVAILABLE = '旁问模型暂时无法回答，请检查 DSH 模型设置或稍后重试。';
+const CHOICE_UNAVAILABLE = '所选模型暂不可用，请刷新列表或重新选择模型后再试。';
 const INCOMPLETE = '没有收到完整的文字解释，请再试一次。';
 class Fault extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -91,12 +92,24 @@ function text(value, limit, required = true) {
   if (looksSensitive(result)) throw new Fault(422, '旁问内容中可能有密钥或登录凭据。请避开或遮盖后再问，未发送给模型。');
   return result;
 }
+function readModelSelection(value) {
+  if (value === undefined) return undefined;
+  allowKeys(value, ['provider', 'model']);
+  for (const id of [value.provider, value.model]) {
+    if (typeof id !== 'string' || !id || id.length > LIMITS.routeId || id !== id.trim() || /[\u0000-\u001f\u007f-\u009f]/u.test(id)) {
+      throw new Fault(400, INVALID);
+    }
+  }
+  return { provider: value.provider, model: value.model };
+}
+
 function payload(raw) {
-  allowKeys(raw, ['selection', 'paragraph', 'originQuestion', 'reference', 'history', 'question']);
+  allowKeys(raw, ['selection', 'paragraph', 'originQuestion', 'reference', 'history', 'question', 'modelSelection']);
   const history = raw.history === undefined ? [] : raw.history;
   if (!Array.isArray(history)) throw new Fault(400, INVALID);
   if (history.length > LIMITS.history) throw new Fault(413, '一次旁问最多携带最近四组问答。');
   return {
+    modelSelection: readModelSelection(raw.modelSelection),
     selection: text(raw.selection, LIMITS.selection),
     paragraph: text(raw.paragraph === undefined ? '' : raw.paragraph, LIMITS.paragraph, false),
     originQuestion: text(raw.originQuestion === undefined ? '' : raw.originQuestion, LIMITS.originQuestion, false),
@@ -153,9 +166,21 @@ function finishAnswer(blocks, reason) {
   if (joined.length <= LIMITS.answer && reason !== 'max-tokens') return joined;
   return joined.slice(0, LIMITS.answer - 1).replace(/[\uD800-\uDBFF]$/u, '').trimEnd() + '…';
 }
-async function explain(ctx, data, signal) {
+async function requireAdvertisedModel(llm, choice) {
+  try {
+    if (llm.listProviders().some(p => p.id === choice.provider)) {
+      const models = await llm.listModels(choice.provider);
+      if (models.some(m => m.provider === choice.provider && m.id === choice.model &&
+          (m.inputModalities === undefined || (Array.isArray(m.inputModalities) && m.inputModalities.includes('text'))))) return choice;
+    }
+  } catch {}
+  throw new Fault(409, CHOICE_UNAVAILABLE);
+}
+
+async function explain(ctx, { modelSelection, ...data }, signal) {
   signal.throwIfAborted();
-  const choice = ctx.agentDefaultModel.currentSelection();
+  const choice = modelSelection ? await requireAdvertisedModel(ctx.llm, modelSelection) : ctx.agentDefaultModel.currentSelection();
+  signal.throwIfAborted();
   if (!choice || typeof choice.provider !== 'string' || !choice.provider.trim() ||
       typeof choice.model !== 'string' || !choice.model.trim()) throw new Fault(503, UNAVAILABLE);
   const stream = ctx.llm.stream({
@@ -171,6 +196,9 @@ async function explain(ctx, data, signal) {
       const kind = chunk.reason?.kind;
       if (kind === 'stop' || kind === 'max-tokens') return finishAnswer(blocks, kind);
       if (kind === 'aborted') throw new Fault(502, '模型中断了这次旁问，请重试。');
+      if (modelSelection && kind === 'error' && ['NO_ADAPTER', 'UNKNOWN_MODEL'].includes(chunk.reason.failure?.code)) {
+        throw new Fault(409, CHOICE_UNAVAILABLE);
+      }
       throw new Fault(502, UNAVAILABLE); // Never return provider messages, keys, IDs or replay state.
     }
     const end = chunk.type === 'block-end' && chunk.block?.type === 'text';
